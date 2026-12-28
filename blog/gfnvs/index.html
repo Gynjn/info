@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex"> <!-- draft: remove this line when the post is ready -->
+    <title>Gradient-Free Novel View Synthesis - Gyeongjin Kang</title>
+    <meta name="description" content="Notes on an experiment: coding agents write a method for novel view synthesis without gradient descent, and we compare it with learned models.">
+    <link rel="stylesheet" href="../blog.css?v=11">
+</head>
+<body class="has-side">
+<main>
+    <div class="top"><a href="../../">Gyeongjin Kang</a><nav><a href="../../">Home</a><a href="../">Blog</a></nav></div>
+
+<article>
+    <h1>Gradient-Free Novel View Synthesis</h1>
+    <p class="lead">Notes on an experiment: coding agents write a method for novel view synthesis without gradient descent, and we compare it with learned models.</p>
+    <div class="meta"><span>Gyeongjin Kang</span><span>December 2026 (Draft)</span></div>
+
+    <p>Novel view synthesis is the task of drawing a scene from a camera position where no photo was taken. You start from some photos of the place and the camera position of each one, and render the scene from a new camera, called the novel or target view.</p>
+    <figure class="nvs">
+        <div><b>Input photos</b><svg viewBox="0 0 150 275" role="img" aria-label="Three photos of a house from different sides"><g transform="translate(0 0)"><clipPath id="n0"><rect width="150" height="85" rx="4"/></clipPath><g clip-path="url(#n0)"><rect width="150" height="85" fill="#dcecf7"/><rect y="28.8" width="150" height="85" fill="#cfe3c4"/><line x1="104.3" y1="58.6" x2="104.5" y2="44.7" stroke="#7a5a42" stroke-width="2.8"/><circle cx="104.7" cy="33.3" r="12.7" fill="#5fa463"/><polygon points="68.9,78.0 106.4,63.0 106.9,32.9 68.8,34.7" fill="#f3dcc0" stroke="#f3dcc0" stroke-width=".6"/><polygon points="87.3,70.6 94.5,67.7 94.8,45.0 87.4,46.3" fill="#6b4a35"/><polygon points="74.1,60.9 82.6,58.6 82.6,45.8 74.1,47.1" fill="#8fc1e3"/><polygon points="98.5,54.3 103.9,52.8 104.0,42.4 98.6,43.3" fill="#8fc1e3"/><polygon points="28.8,68.6 68.9,78.0 68.8,34.7 45.7,7.4 27.9,33.6" fill="#dcbd98" stroke="#dcbd98" stroke-width=".6"/><polygon points="53.1,57.2 40.3,55.3 40.1,41.5 52.9,42.4" fill="#8fc1e3"/><polygon points="68.8,34.7 106.9,32.9 87.9,13.6 45.7,7.4" fill="#b5533c" stroke="#b5533c" stroke-width=".6"/></g><rect x=".5" y=".5" width="149" height="84" rx="4" fill="none" stroke="var(--muted)"/><circle cx="14" cy="14" r="9" fill="#fff" stroke="var(--muted)"/><text x="14" y="18.5" text-anchor="middle">1</text></g><g transform="translate(0 95)"><clipPath id="n1"><rect width="150" height="85" rx="4"/></clipPath><g clip-path="url(#n1)"><rect width="150" height="85" fill="#dcecf7"/><rect y="28.5" width="150" height="85" fill="#cfe3c4"/><line x1="120.9" y1="64.1" x2="121.4" y2="47.5" stroke="#7a5a42" stroke-width="3.4"/><circle cx="121.7" cy="33.8" r="15.3" fill="#5fa463"/><polygon points="35.7,74.5 108.3,68.6 109.0,33.3 34.8,34.0" fill="#f3dcc0" stroke="#f3dcc0" stroke-width=".6"/><polygon points="67.2,72.0 81.6,70.8 81.7,46.1 67.1,46.6" fill="#6b4a35"/><polygon points="43.6,59.4 58.2,58.6 58.1,45.6 43.4,46.1" fill="#8fc1e3"/><polygon points="89.8,56.9 102.1,56.2 102.3,44.2 89.9,44.6" fill="#8fc1e3"/><polygon points="33.6,62.3 35.7,74.5 34.8,34.0 33.1,9.5 32.9,32.5" fill="#dcbd98" stroke="#dcbd98" stroke-width=".6"/><polygon points="34.5,54.0 33.8,51.6 33.5,39.6 34.1,40.7" fill="#8fc1e3"/><polygon points="34.8,34.0 109.0,33.3 98.1,11.6 33.1,9.5" fill="#b5533c" stroke="#b5533c" stroke-width=".6"/></g><rect x=".5" y=".5" width="149" height="84" rx="4" fill="none" stroke="var(--muted)"/><circle cx="14" cy="14" r="9" fill="#fff" stroke="var(--muted)"/><text x="14" y="18.5" text-anchor="middle">2</text></g><g transform="translate(0 190)"><clipPath id="n2"><rect width="150" height="85" rx="4"/></clipPath><g clip-path="url(#n2)"><rect width="150" height="85" fill="#dcecf7"/><rect y="27.6" width="150" height="85" fill="#cfe3c4"/><polygon points="38.7,60.9 63.7,76.7 63.4,33.6 38.0,31.6" fill="#f3dcc0" stroke="#f3dcc0" stroke-width=".6"/><polygon points="46.5,65.8 51.3,68.8 50.9,44.9 46.1,43.6" fill="#6b4a35"/><polygon points="40.2,51.0 43.7,52.6 43.5,41.8 40.0,40.9" fill="#8fc1e3"/><polygon points="54.3,57.1 60.0,59.6 59.9,45.9 54.1,44.4" fill="#8fc1e3"/><polygon points="63.7,76.7 111.5,68.6 112.4,32.6 90.3,5.8 63.4,33.6" fill="#dcbd98" stroke="#dcbd98" stroke-width=".6"/><polygon points="82.0,56.3 97.3,54.7 97.5,40.7 82.1,41.4" fill="#8fc1e3"/><polygon points="38.0,31.6 63.4,33.6 90.3,5.8 58.0,12.6" fill="#b5533c" stroke="#b5533c" stroke-width=".6"/><line x1="94.8" y1="82.4" x2="95.1" y2="57.1" stroke="#7a5a42" stroke-width="5.3"/><circle cx="95.4" cy="35.9" r="23.7" fill="#5fa463"/></g><rect x=".5" y=".5" width="149" height="84" rx="4" fill="none" stroke="var(--muted)"/><circle cx="14" cy="14" r="9" fill="#fff" stroke="var(--muted)"/><text x="14" y="18.5" text-anchor="middle">3</text></g></svg></div><i aria-hidden="true">→</i>
+        <div><b>Their cameras, and a <span>target camera</span></b><svg viewBox="-17 50 362 178" role="img" aria-label="The house from above with three input cameras and one new camera between them"><polygon points="266.6,138.7 264.6,131.6 261.7,124.8 257.8,118.4 253.1,112.4 247.6,106.8 241.5,101.7 234.8,97.1 227.7,93.0 220.1,89.3 212.2,86.2 203.9,83.6 195.5,81.5 186.8,79.9 178.1,78.9 169.3,78.3 160.4,78.3 151.6,78.8 142.9,79.8 134.3,81.3 125.8,83.3 117.7,85.9 109.8,88.9 102.2,92.5 95.1,96.5 88.5,101.1 82.4,106.2 77.0,111.7 72.3,117.6 68.5,124.0 65.6,130.8 63.7,137.8 62.9,145.2 63.3,152.7 65.0,160.3 68.0,167.9 72.3,175.4 78.1,182.7 85.3,189.5 93.7,195.9 103.5,201.6 114.3,206.5 126.2,210.4 138.7,213.4 151.8,215.2 165.2,215.9 178.6,215.4 191.7,213.7 204.2,210.9 216.1,207.0 226.9,202.3 236.7,196.7 245.2,190.4 252.3,183.6 258.1,176.4 262.4,168.9 265.4,161.3 267.1,153.7 267.4,146.1 266.6,138.7" fill="#e6f0df"/><polygon points="128.0,123.5 191.4,127.0 193.4,101.8 125.3,98.3" fill="#f3dcc0" stroke="#f3dcc0" stroke-width=".6"/><polygon points="153.2,124.9 165.9,125.6 165.9,109.2 152.6,108.5" fill="#6b4a35"/><polygon points="133.5,115.0 145.3,115.6 144.8,107.2 132.7,106.6" fill="#8fc1e3"/><polygon points="173.5,117.2 185.5,117.8 186.0,109.4 173.7,108.7" fill="#8fc1e3"/><polygon points="125.3,98.3 193.4,101.8 195.3,68.2 127.5,65.1" fill="#b5533c" stroke="#b5533c" stroke-width=".6"/><line x1="212.6" y1="119.7" x2="214.4" y2="106.7" stroke="#7a5a42" stroke-width="3.6"/><circle cx="215.9" cy="95.5" r="16.1" fill="#5fa463"/><polygon points="25.2,119.9 33.1,136.6 36.2,148.6 28.4,131.8" fill="#666" fill-opacity=".16" stroke="#666" stroke-width="1.6" /><line x1="-0.9" y1="143.4" x2="25.2" y2="119.9" stroke="#666" stroke-width="1.6" /><line x1="-0.9" y1="143.4" x2="33.1" y2="136.6" stroke="#666" stroke-width="1.6" /><line x1="-0.9" y1="143.4" x2="36.2" y2="148.6" stroke="#666" stroke-width="1.6" /><line x1="-0.9" y1="143.4" x2="28.4" y2="131.8" stroke="#666" stroke-width="1.6" /><circle cx="-0.9" cy="143.4" r="9" fill="#fff" stroke="#666"/><text x="-0.9" y="147.9" text-anchor="middle" >1</text><polygon points="88.5,172.7 117.7,182.3 118.8,194.8 90.5,185.2" fill="#666" fill-opacity=".16" stroke="#666" stroke-width="1.6" /><line x1="85.3" y1="209.3" x2="88.5" y2="172.7" stroke="#666" stroke-width="1.6" /><line x1="85.3" y1="209.3" x2="117.7" y2="182.3" stroke="#666" stroke-width="1.6" /><line x1="85.3" y1="209.3" x2="118.8" y2="194.8" stroke="#666" stroke-width="1.6" /><line x1="85.3" y1="209.3" x2="90.5" y2="185.2" stroke="#666" stroke-width="1.6" /><circle cx="85.3" cy="209.3" r="9" fill="#fff" stroke="#666"/><text x="85.3" y="213.8" text-anchor="middle" >2</text><polygon points="288.2,134.6 297.6,118.5 294.8,130.5 285.5,146.6" fill="#666" fill-opacity=".16" stroke="#666" stroke-width="1.6" /><line x1="322.4" y1="142.2" x2="288.2" y2="134.6" stroke="#666" stroke-width="1.6" /><line x1="322.4" y1="142.2" x2="297.6" y2="118.5" stroke="#666" stroke-width="1.6" /><line x1="322.4" y1="142.2" x2="294.8" y2="130.5" stroke="#666" stroke-width="1.6" /><line x1="322.4" y1="142.2" x2="285.5" y2="146.6" stroke="#666" stroke-width="1.6" /><circle cx="322.4" cy="142.2" r="9" fill="#fff" stroke="#666"/><text x="322.4" y="146.7" text-anchor="middle" >3</text><polygon points="209.1,179.3 239.2,171.4 237.2,184.0 208.1,191.9" fill="var(--c1)" fill-opacity=".16" stroke="var(--c1)" stroke-width="1.6" /><line x1="239.5" y1="207.5" x2="209.1" y2="179.3" stroke="var(--c1)" stroke-width="1.6" /><line x1="239.5" y1="207.5" x2="239.2" y2="171.4" stroke="var(--c1)" stroke-width="1.6" /><line x1="239.5" y1="207.5" x2="237.2" y2="184.0" stroke="var(--c1)" stroke-width="1.6" /><line x1="239.5" y1="207.5" x2="208.1" y2="191.9" stroke="var(--c1)" stroke-width="1.6" /><circle cx="239.5" cy="207.5" r="9" fill="var(--c1)" stroke="var(--c1)"/><text x="239.5" y="212.0" text-anchor="middle" style="fill:#fff">?</text></svg></div><i aria-hidden="true">→</i>
+        <div><b><span>Novel view</span></b><svg viewBox="0 0 300 170" role="img" aria-label="The house as the new camera would see it"><clipPath id="n9"><rect width="300" height="170" rx="4"/></clipPath><g clip-path="url(#n9)"><rect width="300" height="170" fill="#dcecf7"/><rect y="56.0" width="300" height="170" fill="#cfe3c4"/><polygon points="52.4,134.2 185.3,149.7 186.2,67.3 50.4,65.4" fill="#f3dcc0" stroke="#f3dcc0" stroke-width=".6"/><polygon points="99.9,139.8 126.3,142.8 125.9,92.3 99.2,91.0" fill="#6b4a35"/><polygon points="63.1,110.2 84.9,111.9 84.4,87.8 62.5,86.8" fill="#8fc1e3"/><polygon points="142.5,116.5 169.9,118.7 170.0,91.7 142.5,90.5" fill="#8fc1e3"/><polygon points="185.3,149.7 210.2,125.3 211.3,64.3 201.4,17.2 186.2,67.3" fill="#dcbd98" stroke="#dcbd98" stroke-width=".6"/><polygon points="196.0,108.2 203.8,103.4 204.1,78.7 196.4,81.0" fill="#8fc1e3"/><polygon points="50.4,65.4 186.2,67.3 201.4,17.2 79.7,23.0" fill="#b5533c" stroke="#b5533c" stroke-width=".6"/><line x1="245.8" y1="147.0" x2="247.0" y2="104.8" stroke="#7a5a42" stroke-width="8.7"/><circle cx="248.0" cy="69.7" r="39.3" fill="#5fa463"/></g><rect x="1" y="1" width="298" height="168" rx="4" fill="none" stroke="var(--c1)" stroke-width="2"/><circle cx="17" cy="17" r="9" fill="var(--c1)"/><text x="17" y="21.5" text-anchor="middle" style="fill:#fff">?</text></svg></div>
+    </figure>
+    <p>There are two main ways to do this today. The first is to fit a 3D model to one scene at a time. <a href="https://www.matthewtancik.com/nerf">NeRF</a> <a class="ref" href="#ref-1">[1]</a> stores the scene in a small neural network, and <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D Gaussian Splatting</a> <a class="ref" href="#ref-2">[2]</a> (3D-GS) stores it as a large set of soft, colored blobs. The images can be very good, but every new scene has to be optimized from the start.</p>
+    <p>The second is to train one large network on many scenes in advance. A new scene then needs only a single pass through the network, often in under a second. Some of these networks still build a 3D model. <a href="https://sai-bi.github.io/project/gs-lrm/">GS-LRM</a> <a class="ref" href="#ref-3">[3]</a>, for example, predicts 3D Gaussians from the photos, which are then rendered from the target camera. Others skip the 3D model: <a href="https://haian-jin.github.io/projects/LVSM/">LVSM</a> <a class="ref" href="#ref-4">[4]</a> is a transformer that takes the photos and the target camera and outputs the new image directly.</p>
+    <p>These methods look quite different, but they all depend on gradient descent, either for each scene or once during training.</p>
+    <div class="with-note">
+    <aside class="note"><b>The agents</b> are Claude Code with Claude Opus 5.6 at medium effort.</aside>
+    <p>Lately I have seen coding agents build 3D scenes and visual effects in Blender, or even write their own engine for it. The results look surprisingly real, and they made me want to try coding agents in my own research, which is on novel view synthesis. So I asked agents to write a method of their own, with no gradient descent and no pretrained network, and compared it with existing methods (<a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D-GS</a> <a class="ref" href="#ref-2">[2]</a>, <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a>). The last two are networks from our own research.</p>
+    </div>
+    <p>We call the result GF-NVS, short for gradient-free novel view synthesis. It is a fairly classical pipeline: it estimates the depth of each photo, projects the photos into the new view, and blends them with a formula whose parameters are found by solving linear equations. We compared it with the methods above on the <a href="https://dl3dv-10k.github.io/DL3DV-10K/">DL3DV</a> <a class="ref" href="#ref-7">[7]</a> benchmark. The main findings are listed below, and the rest of this post explains how the method works, where it does well and where it fails.</p>
+
+    <figure class="wide">
+        <div class="vids two">
+            <div><video src="img/v10.mp4" poster="img/v10.webp" width="960" height="544" autoplay muted loop playsinline controls aria-label="Temple, video of GF-NVS renders"></video></div>
+            <div><video src="img/v15.mp4" poster="img/v15.webp" width="960" height="544" autoplay muted loop playsinline controls aria-label="Fruit shop, video of GF-NVS renders"></video></div>
+            <div><video src="img/v130.mp4" poster="img/v130.webp" width="960" height="544" autoplay muted loop playsinline controls aria-label="Dinosaur skeleton, video of GF-NVS renders"></video></div>
+            <div><video src="img/v73.mp4" poster="img/v73.webp" width="960" height="544" autoplay muted loop playsinline controls aria-label="Tiger, video of GF-NVS renders"></video></div>
+        </div>
+        <figcaption>GF-NVS renders from 32 photos per scene, along a smoothed camera path between the photos. Every frame is drawn on its own.</figcaption>
+    </figure>
+
+    <figure class="wide" id="hero">
+        <div class="pick" role="group" aria-label="Scene"><button>Best</button><button>Rank 35</button><button>Median</button><button>Rank 105</button><button>Worst</button></div>
+        <div class="maps">
+            <div><b>Real photo</b><img id="h-photo" src="img/r70_photo.webp" alt="The real photo of a new view" width="960" height="544"></div>
+            <div><b>Who is closer?</b> <span class="key"><i style="background:#257de0"></i>GF-NVS <i style="background:#f47230"></i>MVP</span><img id="h-who" src="img/e70_who.webp" alt="Map: blue where the GF-NVS error is lower, orange where MVP's is lower" width="960" height="544"></div>
+            <div><b>Error of GF-NVS</b><img id="h-ours" src="img/e70_ours.webp" alt="Error map of the GF-NVS render" width="960" height="544"></div>
+            <div><b>Error of MVP</b><img id="h-mvp" src="img/e70_mvp.webp" alt="Error map of the MVP render" width="960" height="544"></div>
+        </div>
+        <div class="scale">no error <i></i> 50 or more of 255 levels</div>
+        <figcaption>One new view from 32 photos. GF-NVS is closer on solid things such as walls and statues. MVP is closer on wet ground and at some image borders. The five scenes were chosen by rank, from the best to the worst of 140 when sorted by the PSNR gain of GF-NVS over MVP.</figcaption>
+    </figure>
+
+    <section id="findings">
+        <h2>Main findings</h2>
+        <ol>
+            <li><b>A method without gradient descent can compete with trained networks.</b> With 32 input photos (with poses, 544×960), GF-NVS shows quality comparable to or better than recent feed-forward models such as <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a>.</li>
+            <li><b>It makes good use of extra photos.</b> The more photos it gets, the larger its lead. With only 16, the trained networks are sometimes better.</li>
+            <li><b>It carries over to other datasets.</b> With the same parameters, it is also ahead of MVP on <a href="https://jonbarron.info/mipnerf360/">Mip-NeRF 360</a> <a class="ref" href="#ref-8">[8]</a> and <a href="https://www.tanksandtemples.org/">Tanks and Temples</a> <a class="ref" href="#ref-9">[9]</a>.</li>
+            <li><div class="with-note"><aside class="note"><b>Time</b> with 32 input photos, on one RTX 4090. The MVP time is from its paper, on an H100.</aside><div><b>It is much slower.</b> Depth takes about 4 seconds per scene, and each new view about half a second. MVP needs less than a second for the whole scene.</div></div></li>
+            <li><b>Some cases are still hard.</b> Shiny surfaces, and places that few photos see, often come out smeared.</li>
+        </ol>
+    </section>
+
+    <nav class="toc" aria-label="Contents">
+        <b>Contents</b>
+        <ol>
+            <li><a href="#question">Background</a></li>
+            <li><a href="#setup">Setup and rules</a></li>
+            <li><a href="#method">How it works</a></li>
+            <li><a href="#results">Results</a></li>
+            <li><a href="#large">The larger version: GF-NVS-L</a></li>
+            <li><a href="#failures">Where it fails</a></li>
+            <li><a href="#process">Working with coding agents</a></li>
+            <li><a href="#next">My thoughts</a></li>
+        </ol>
+    </nav>
+
+    <section id="question">
+        <h2>Background</h2>
+        <p><a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> (CVPR'26) is an efficient multi-view transformer that takes the photos and camera poses of a scene and predicts its 3D Gaussians in one pass. It is built for many input photos, from 16 up to 256, and was trained on other scenes of the same dataset. <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a> (NeurIPS'26) also predicts 3D Gaussians in one pass, but it takes a rough 3D point cloud of the scene as an extra input. The points help the network match the same place across different photos.</p>
+        <p>Others have also used language models in place of gradient descent. In <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> <a class="ref" href="#ref-10">[10]</a>, coding agents write code that competes with neural networks on games, robot control and image classification. In <a href="https://rikiyat.github.io/blog/weight-space-programming/">weight-space programming</a> <a class="ref" href="#ref-11">[11]</a>, what the language model writes is the weights of a neural network themselves.</p>
+        <div class="with-note">
+        <aside class="note"><b>Training scenes.</b> GF-NVS uses only 1,073 scenes. MVP is trained on 9,995 and 3D Consistency Tokens on 9,592.</aside>
+        <p>GF-NVS is closer to the first: the agents wrote the code, not the parameters. The parameters, about 12,000 in total, are fitted on training scenes with ridge regression, which has a direct solution and needs no gradient descent.</p>
+        </div>
+    </section>
+
+    <section id="setup">
+        <h2>Setup and rules</h2>
+        <div class="with-note">
+        <aside class="note"><b>Test views.</b> Every 8th photo of a scene is held out for testing, 6,187 in total. The input photos are chosen from the rest.</aside>
+        <p>GF-NVS and <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> get exactly the same input: the same photos of each scene at 544×960, with the same camera poses. <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a> also gets the point cloud, computed with <a href="https://colmap.github.io/">COLMAP</a> <a class="ref" href="#ref-12">[12]</a>. We test on the 140 scenes of the <a href="https://dl3dv-10k.github.io/DL3DV-10K/">DL3DV</a> <a class="ref" href="#ref-7">[7]</a> benchmark, with the same scoring code.</p>
+        </div>
+        <p>There are three scores. PSNR measures the error of every pixel, SSIM compares local structure, and LPIPS uses a network to judge how similar two images look, which is closer to what people see. Higher is better for the first two, lower for LPIPS.</p>
+        <p>The method follows three rules:</p>
+        <ul>
+            <li>No gradient descent, not even for a small network.</li>
+            <li>No pretrained networks.</li>
+            <li>No 3D Gaussians and no NeRF.</li>
+        </ul>
+    </section>
+
+    <section id="method">
+        <h2>How it works</h2>
+        <p>The method finds depth by comparing photos, blends their colors into the new view, and then corrects the result pixel by pixel.</p>
+        <ol class="steps4">
+            <li><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="12" y="10" width="50" height="36" rx="3" fill="#fff" stroke="#222" stroke-width="2"/><path d="M25 39V28L37 18L49 28V39Z" fill="#d64541"/><rect x="34" y="22" width="50" height="36" rx="3" fill="#fff" stroke="#222" stroke-width="2"/><path d="M47 51V40L59 30L71 40V51Z" fill="#d64541"/><rect x="56" y="34" width="50" height="36" rx="3" fill="#fff" stroke="#222" stroke-width="2"/><path d="M69 63V52L81 42L93 52V63Z" fill="#d64541"/></svg><b>1. Photos and poses</b><span>We know where each photo was taken.</span></li>
+            <li><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="25" y="10" width="70" height="60" rx="3" fill="#1f4e8c"/><path d="M40 58V36L60 20L80 36V58Z" fill="#6fa8dc"/><rect x="25" y="58" width="70" height="12" fill="#cfe2f3"/></svg><b>2. Find the depth</b><span>How far away is each pixel?</span></li>
+            <li><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="8" width="24" height="24" rx="3" fill="#d64541"/><rect x="10" y="38" width="20" height="20" rx="3" fill="#c94a42"/><rect x="17" y="66" width="7" height="7" rx="1" fill="#58a55c"/><path d="M42 20L74 36M40 48L74 40M32 69L74 45" stroke="#222" stroke-width="2" fill="none"/><rect x="78" y="24" width="32" height="32" rx="3" fill="#d04843" stroke="#e8590c" stroke-width="3"/></svg><b>3. Trust the right colors</b><span>Which photos really see this point?</span></li>
+            <li><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="22" width="36" height="36" rx="3" fill="#c25a52"/><path d="M52 40H66M61 34L67 40L61 46" stroke="#222" stroke-width="2" fill="none"/><rect x="74" y="22" width="36" height="36" rx="3" fill="#d64541"/></svg><b>4. Fix small errors</b><span>Add small corrections, pixel by pixel.</span></li>
+        </ol>
+        <h3>Depth for every photo</h3>
+        <figure class="draw">
+            <svg id="d-depth" viewBox="0 0 480 320" role="img" aria-label="Two cameras look at a colored wall. A guess slides along the ray of camera 1. Only at the right depth do both photos show the same color."></svg>
+            <label class="bar">near <input id="d-guess" type="range" min="0" max="1000" value="0" aria-label="Guess the depth"> far</label>
+            <p id="d-say"></p>
+            <figcaption>Seen from above. Drag the slider to guess the depth.</figcaption>
+        </figure>
+        <p>For each pixel we try 256 depths. The camera poses tell us where that point should appear in the other photos, and if the patches around it look alike, the depth is probably right. A random search then refines the best guess.</p>
+        <p>We compute the depth twice, with a different rule each time. The <b>careful run</b> trusts a depth only if at least two other photos match. The <b>bold run</b> is happy with one. Where the two agree, the depth is probably right, and the next step uses this as a clue.</p>
+        <details class="more"><summary>Why twice? An example with a red cup</summary>
+        <p>Photo A shows a red cup, and we want to know how far away it is. We guess 2 meters. Since we know all the cameras, we can compute where the cup must then appear in photos B, C and D, and look there. If we find the cup, the guess is probably right. If we find something else, it is wrong.</p>
+        <p>Now suppose only B matches. There are two possible reasons:</p>
+        <ul>
+            <li><b>The guess is right.</b> In C and D, a pillar hides the cup.</li>
+            <li><b>The guess is wrong.</b> B just happens to show something similar there. This is common on a plain white wall, where every place looks the same.</li>
+        </ul>
+        <p>From one match alone we cannot tell which it is. Asking for two matches avoids the lucky ones but loses the hidden cup. Accepting one match finds the hidden cup but is sometimes fooled:</p>
+        <div class="scroll"><table class="words">
+            <thead><tr><th>Example</th><th>Photos that match</th><th>Careful run</th><th>Bold run</th></tr></thead>
+            <tbody>
+            <tr><td>Cup in plain view, right depth</td><td><span class="dots" role="img" aria-label="3 of 3 photos match"><i class="y"></i><i class="y"></i><i class="y"></i></span></td><td>Finds it</td><td>Finds it</td></tr>
+            <tr><td>Cup hidden in C and D, right depth</td><td><span class="dots" role="img" aria-label="1 of 3 photos match"><i class="y"></i><i></i><i></i></span></td><td><b>Misses it</b></td><td>Finds it</td></tr>
+            <tr><td>Plain white wall, wrong depth</td><td><span class="dots" role="img" aria-label="1 of 3 photos match"><i class="y"></i><i></i><i></i></span></td><td>Rejects it</td><td><b>Is fooled</b></td></tr>
+            </tbody>
+        </table></div>
+        <p>So we do both. If they give the same depth, it is probably right. If not, we keep both depths, and the next step decides with more clues.</p>
+        </details>
+        <h3>A first image</h3>
+        <p>The new camera has no photo, so its depth is not known yet. For each pixel, we follow its line of sight into the scene and let the depth maps of the photos vote on where it meets a surface. This gives a few likely depths.</p>
+        <p>At these depths we read the colors from the photos and average them. Photos taken from a similar place count more. The result is the <b>first image</b>. It already shows the scene, but it is blurry in places, and the next steps correct it.</p>
+        <h3>Choosing which colors to trust</h3>
+        <figure class="draw">
+            <div class="pick" id="d-way" role="group" aria-label="How to mix the photos"><button aria-pressed="true">Plain average</button><button aria-pressed="false">Trust the right photos</button></div>
+            <svg id="d-trust" viewBox="0 0 480 360" role="img" aria-label="Three photos see a red point on a wall, but a tree hides it from the third. A plain average turns the new pixel brown. With weights it stays red."></svg>
+            <p id="d-say2"></p>
+            <figcaption>A made-up example, seen from above. The size of a square is its weight.</figcaption>
+        </figure>
+        <p>Why is the first image blurry? The photos do not all agree on the color of a pixel. In some of them another object is in the way, and sometimes the depth is a little wrong. An average mixes these wrong colors in.</p>
+        <div class="with-note">
+        <aside class="note"><b>Is the ray step a neural network?</b> It looks a little like one. The clues pass through a layer of random numbers that is never trained, and only the parameters after it are fitted.</aside>
+        <div>
+        <p>So we do not treat all colors the same. We call this the <b>ray step</b>, and it works like this:</p>
+        <ol>
+            <li><b>Collect.</b> For each pixel, take the 16 most likely depths and look each one up in the 8 photos that see that point best. This gives 128 candidate colors.</li>
+            <li><b>Check.</b> For each candidate, gather clues about whether it can be trusted. Is something in front of it in that photo? Was the photo taken from a similar direction? Do the two depth runs agree?</li>
+            <li><b>Weigh.</b> A formula turns the clues into a weight. A color we trust gets a large weight, and a doubtful one gets almost none.</li>
+            <li><b>Correct.</b> Adjust the pixel's color so that it gets closer to the colors with large weights.</li>
+        </ol>
+        </div>
+        </div>
+        <div class="with-note">
+        <aside class="note"><b>Why no gradient descent?</b> The new color depends linearly on the parameters we fit. The best parameters are then the solution of a set of linear equations (ridge regression), which can be solved in one go instead of step by step. The whole fit takes 17 minutes on four RTX 4090s.</aside>
+        <p>How does the formula know which clues matter? We fit it on training scenes, where the real photo of each new view is known, and pick the parameters that bring the new colors closest to the real ones. All training scenes are used together, so every scene shares the same parameters, and nothing is fitted for a new scene.</p>
+        </div>
+        <p>One correction does not fix everything, so we correct the same image again. The result of the first ray step goes into a second one, and that result into a third. Each of the three has its own parameters, because the errors that remain are different each time. Together they add almost 1 dB, most of it in the first.</p>
+        <h3>The last step</h3>
+        <figure class="draw">
+            <svg viewBox="0 0 480 96" role="img" aria-label="The pixel now, plus a little of guess 1, a little of guess 2 and so on, gives the fixed pixel."><rect x="18" y="20" width="44" height="44" rx="4" fill="#c25a52"/><text x="40" y="88" text-anchor="middle" class="">Pixel now</text><text x="84" y="48" text-anchor="middle" class="on">+</text><rect x="110" y="31" width="22" height="22" rx="4" fill="#ff7a5c"/><text x="121" y="88" text-anchor="middle" class="">Guess 1</text><text x="158" y="48" text-anchor="middle" class="on">+</text><rect x="184" y="34" width="16" height="16" rx="4" fill="#b8323a"/><text x="192" y="88" text-anchor="middle" class="">Guess 2</text><text x="228" y="48" text-anchor="middle" class="on">+</text><text x="260" y="48" text-anchor="middle" class="on">…</text><text x="292" y="48" text-anchor="middle" class="on">+</text><rect x="318" y="36" width="12" height="12" rx="4" fill="#e8604c"/><text x="324" y="88" text-anchor="middle" class="">Last guess</text><text x="372" y="48" text-anchor="middle" class="on">=</text><rect x="410" y="20" width="44" height="44" rx="4" fill="#d64541"/><text x="432" y="88" text-anchor="middle" class="">Fixed</text></svg>
+        </figure>
+        <p>The image is now good, but small errors remain. To fix them, we collect about 30 other guesses for each pixel. Each one suggests a small change of its color. For example:</p>
+        <ul>
+            <li><b>Color trend.</b> A shiny surface changes color as the camera moves. We follow that change over the photos and read it off at the new camera.</li>
+            <li><b>Similar patches.</b> We look for small patches in the photos that resemble this place, and compare their colors.</li>
+            <li><b>Fine detail.</b> Blending removes some texture, and we can put a part of it back.</li>
+        </ul>
+        <div class="with-note">
+        <aside class="note"><b>Finishing touches.</b> Where the depth is certain, we add back a little fine detail from a sharper blend of the photos. Then we match the brightness to the nearest input photos, a bit darker if the view is brighter than theirs, as a camera would do.</aside>
+        <p>No single guess is reliable, so we add only a little of each. How much depends on the pixel, for example on how certain its depth is. This step is just a weighted sum, and its 248 parameters are fitted with the same ridge regression as before. It is small and adds about 0.12 dB.</p>
+        </div>
+        <h3>Which photos are used</h3>
+        <p>The depth does not depend on the new view, so it is computed only once per scene. Everything after it is done for each new view.</p>
+        <div class="scroll"><table class="words">
+            <thead><tr><th>Step</th><th>Computed</th><th>Photos it uses</th></tr></thead>
+            <tbody>
+            <tr><td>Depth</td><td>Once per scene</td><td>Each photo is compared with its neighbors</td></tr>
+            <tr><td>First image</td><td>For each new view</td><td>All photos, and those taken from a similar place count more</td></tr>
+            <tr><td>Ray step</td><td>For each new view</td><td>The best 8, chosen separately for every pixel and depth</td></tr>
+            </tbody>
+        </table></div>
+        <p>The best 8 are the photos that see the point from a similar direction, with nothing in front of it. Two pixels of the same image can therefore use different photos.</p>
+    </section>
+
+    <section id="results">
+        <h2>Results</h2>
+        <p>We compare GF-NVS with <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a> on the <a href="https://dl3dv-10k.github.io/DL3DV-10K/">DL3DV</a> <a class="ref" href="#ref-7">[7]</a> benchmark, with 16, 32, 64 and 128 input photos. The charts also show <a href="#large">GF-NVS-L</a>, a larger version. Move over the charts to read the values.</p>
+        <figure class="wide" id="charts">
+            <div class="pick" id="metric" role="group" aria-label="Score"><button aria-pressed="true">PSNR</button><button aria-pressed="false">SSIM</button><button aria-pressed="false">LPIPS</button></div>
+            <h3 id="t1"></h3>
+            <div class="read" id="r1"></div>
+            <svg id="c1" class="chart" tabindex="0" role="img" aria-label="Score for 16, 32, 64 and 128 input photos. The same numbers are in the table below."></svg>
+            <h3 id="t2"></h3>
+            <div class="pick" id="count" role="group" aria-label="Input photos"><button aria-pressed="false">16 photos</button><button aria-pressed="true">32 photos</button><button aria-pressed="false">64 photos</button><button aria-pressed="false">128 photos</button></div>
+            <div class="pick" id="version" role="group" aria-label="Version"><button aria-pressed="true">GF-NVS</button><button aria-pressed="false">GF-NVS-L</button></div>
+            <div class="read" id="r2"></div>
+            <svg id="c2" class="chart" tabindex="0" role="img" aria-label="Difference between GF-NVS and MVP for each of the 140 scenes, sorted."></svg>
+            <figcaption><span id="cut"></span>140 DL3DV benchmark scenes, 544×960. The GF-NVS parameters were fitted for 32 photos and used unchanged for every count. We ran MVP ourselves for every count. All numbers of 3D Consistency Tokens are from its paper <a class="ref" href="#ref-6">[6]</a>.</figcaption>
+            <details><summary>All numbers as a table</summary><div class="scroll"><table><thead><tr><th>Input photos</th><th>16</th><th>32</th><th>64</th><th>128</th></tr></thead><tbody><tr class="g"><th colspan="5">PSNR, higher is better</th></tr><tr><td>MVP</td><td>23.77</td><td>25.97</td><td>27.74</td><td>29.03</td></tr><tr><td>3D Consistency Tokens</td><td><b>24.36</b></td><td>26.58</td><td>28.38</td><td>29.71</td></tr><tr><td>GF-NVS</td><td>24.24</td><td>26.99</td><td>29.42</td><td>31.38</td></tr><tr><td>GF-NVS-L</td><td>24.34</td><td><b>27.08</b></td><td><b>29.51</b></td><td><b>31.52</b></td></tr></tbody><tbody><tr class="g"><th colspan="5">SSIM, higher is better</th></tr><tr><td>MVP</td><td>.798</td><td>.847</td><td>.881</td><td>.903</td></tr><tr><td>3D Consistency Tokens</td><td>.814</td><td>.860</td><td>.892</td><td>.912</td></tr><tr><td>GF-NVS</td><td>.823</td><td>.877</td><td>.912</td><td>.934</td></tr><tr><td>GF-NVS-L</td><td><b>.825</b></td><td><b>.879</b></td><td><b>.914</b></td><td><b>.935</b></td></tr></tbody><tbody><tr class="g"><th colspan="5">LPIPS, lower is better</th></tr><tr><td>MVP</td><td>.239</td><td>.184</td><td>.154</td><td>.134</td></tr><tr><td>3D Consistency Tokens</td><td><b>.230</b></td><td><b>.179</b></td><td>.147</td><td>.127</td></tr><tr><td>GF-NVS</td><td>.248</td><td>.184</td><td>.144</td><td>.121</td></tr><tr><td>GF-NVS-L</td><td>.242</td><td><b>.179</b></td><td><b>.139</b></td><td><b>.116</b></td></tr></tbody></table></div></details>
+        </figure>
+        <h3 id="other">Other datasets</h3>
+        <p>The GF-NVS parameters and MVP were both fitted on DL3DV scenes. To see whether the result depends on that dataset, we also tried two others, without changing anything: the nine scenes of <a href="https://jonbarron.info/mipnerf360/">Mip-NeRF 360</a> <a class="ref" href="#ref-8">[8]</a>, and the scenes <i>train</i> and <i>truck</i> from <a href="https://www.tanksandtemples.org/">Tanks and Temples</a> <a class="ref" href="#ref-9">[9]</a>. The photos are chosen as in the MVP paper <a class="ref" href="#ref-5">[5]</a>.</p>
+        <p>The results are similar to those on DL3DV: the more photos, the larger the lead of GF-NVS. Tanks and Temples has only two scenes here, so its numbers say less.</p>
+        <figure class="wide" id="others">
+            <div class="pick" id="o-set" role="group" aria-label="Dataset"><button aria-pressed="true">Mip-NeRF 360</button><button aria-pressed="false">Tanks and Temples</button></div>
+            <div class="pick" id="o-m" role="group" aria-label="Score"><button aria-pressed="true">PSNR</button><button aria-pressed="false">SSIM</button><button aria-pressed="false">LPIPS</button></div>
+            <h3 id="o-t"></h3>
+            <div class="read" id="o-r"></div>
+            <svg id="o-c" class="chart" tabindex="0" role="img" aria-label="Score on the chosen dataset for 16, 32, 64 and 128 input photos. The same numbers are in the table below."></svg>
+            <details id="o-d"><summary>Show each scene</summary>
+                <div class="pick" id="o-count" role="group" aria-label="Input photos"><button aria-pressed="false">16 photos</button><button aria-pressed="true">32 photos</button><button aria-pressed="false">64 photos</button><button aria-pressed="false">128 photos</button></div>
+                <h3 id="o-s"></h3>
+                <div class="read" id="o-q"></div>
+                <svg id="o-e" class="chart" tabindex="0" role="img" aria-label="Score of MVP, GF-NVS and GF-NVS-L in each scene."></svg>
+            </details>
+            <figcaption><span id="o-n"></span> We ran MVP ourselves. The 3D Consistency Tokens numbers are from its paper <a class="ref" href="#ref-6">[6]</a>, which has only means and none for 16 photos.</figcaption>
+            <details><summary>All means as a table</summary><p><b>Mip-NeRF 360</b></p><div class="scroll"><table><thead><tr><th>Input photos</th><th>16</th><th>32</th><th>64</th><th>128</th></tr></thead><tbody><tr class="g"><th colspan="5">PSNR, higher is better</th></tr><tr><td>MVP</td><td>20.20</td><td>22.20</td><td>23.72</td><td>25.12</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>22.67</td><td>24.11</td><td>25.73</td></tr><tr><td>GF-NVS</td><td><b>21.49</b></td><td>24.23</td><td>26.33</td><td>28.38</td></tr><tr><td>GF-NVS-L</td><td><b>21.49</b></td><td><b>24.34</b></td><td><b>26.45</b></td><td><b>28.50</b></td></tr><tr class="g"><th colspan="5">SSIM, higher is better</th></tr><tr><td>MVP</td><td>.518</td><td>.587</td><td>.656</td><td>.736</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>.607</td><td>.674</td><td>.760</td></tr><tr><td>GF-NVS</td><td>.644</td><td>.738</td><td>.798</td><td>.856</td></tr><tr><td>GF-NVS-L</td><td><b>.647</b></td><td><b>.742</b></td><td><b>.802</b></td><td><b>.858</b></td></tr><tr class="g"><th colspan="5">LPIPS, lower is better</th></tr><tr><td>MVP</td><td>.438</td><td>.355</td><td>.302</td><td>.248</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>.341</td><td>.284</td><td>.227</td></tr><tr><td>GF-NVS</td><td>.378</td><td>.279</td><td>.220</td><td>.170</td></tr><tr><td>GF-NVS-L</td><td><b>.370</b></td><td><b>.272</b></td><td><b>.213</b></td><td><b>.163</b></td></tr></tbody></table></div><p><b>Tanks and Temples</b></p><div class="scroll"><table><thead><tr><th>Input photos</th><th>16</th><th>32</th><th>64</th><th>128</th></tr></thead><tbody><tr class="g"><th colspan="5">PSNR, higher is better</th></tr><tr><td>MVP</td><td><b>18.33</b></td><td>19.54</td><td>21.25</td><td>22.36</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>19.43</td><td>21.25</td><td>22.37</td></tr><tr><td>GF-NVS</td><td>17.99</td><td>20.10</td><td>22.75</td><td>24.35</td></tr><tr><td>GF-NVS-L</td><td>18.08</td><td><b>20.22</b></td><td><b>22.92</b></td><td><b>24.57</b></td></tr><tr class="g"><th colspan="5">SSIM, higher is better</th></tr><tr><td>MVP</td><td>.648</td><td>.708</td><td>.761</td><td>.804</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>.714</td><td>.763</td><td>.803</td></tr><tr><td>GF-NVS</td><td>.683</td><td>.776</td><td>.841</td><td>.875</td></tr><tr><td>GF-NVS-L</td><td><b>.686</b></td><td><b>.778</b></td><td><b>.844</b></td><td><b>.878</b></td></tr><tr class="g"><th colspan="5">LPIPS, lower is better</th></tr><tr><td>MVP</td><td><b>.351</b></td><td>.277</td><td>.221</td><td>.184</td></tr><tr><td>3D Consistency Tokens</td><td>–</td><td>.268</td><td>.219</td><td>.185</td></tr><tr><td>GF-NVS</td><td>.365</td><td>.253</td><td>.185</td><td>.146</td></tr><tr><td>GF-NVS-L</td><td>.356</td><td><b>.246</b></td><td><b>.180</b></td><td><b>.140</b></td></tr></tbody></table></div></details>
+        </figure>
+        <figure class="wide" id="o-vids">
+            <p class="meta">Mip-NeRF 360</p>
+            <div class="vids two">
+                <div><video src="img/v_garden.mp4" poster="img/v_garden.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Garden, video of GF-NVS renders"></video></div>
+                <div><video src="img/v_kitchen.mp4" poster="img/v_kitchen.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Kitchen, video of GF-NVS renders"></video></div>
+                <div><video src="img/v_bicycle.mp4" poster="img/v_bicycle.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Bicycle, video of GF-NVS renders"></video></div>
+                <div><video src="img/v_room.mp4" poster="img/v_room.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Room, video of GF-NVS renders"></video></div>
+            </div>
+            <p class="meta">Tanks and Temples</p>
+            <div class="vids two">
+                <div><video src="img/v_truck.mp4" poster="img/v_truck.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Truck, video of GF-NVS renders"></video></div>
+                <div><video src="img/v_train.mp4" poster="img/v_train.webp" width="960" height="544" preload="none" class="lazy" muted loop playsinline controls aria-label="Train, video of GF-NVS renders"></video></div>
+            </div>
+            <figcaption>GF-NVS renders from 32 photos per scene, made like the videos at the top.</figcaption>
+        </figure>
+        <h3>And 3D-GS?</h3>
+        <p><a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D-GS</a> <a class="ref" href="#ref-2">[2]</a> is a different kind of method. It is not trained on other scenes, but optimized for each scene with gradient descent, so we compare it separately. On DL3DV, GF-NVS is better in all three scores at every photo count.</p>
+        <div class="scroll"><table class="fit">
+            <thead><tr><th>GF-NVS / 3D-GS</th><th>16</th><th>32</th><th>64</th><th>128</th></tr></thead>
+            <tbody>
+                <tr><td>PSNR, higher is better</td><td><b>24.24</b> / 21.48</td><td><b>26.99</b> / 24.43</td><td><b>29.42</b> / 27.34</td><td><b>31.38</b> / 29.43</td></tr>
+                <tr><td>SSIM, higher is better</td><td><b>.823</b> / .753</td><td><b>.877</b> / .827</td><td><b>.912</b> / .883</td><td><b>.934</b> / .914</td></tr>
+                <tr><td>LPIPS, lower is better</td><td><b>.248</b> / .252</td><td><b>.184</b> / .191</td><td><b>.144</b> / .146</td><td><b>.121</b> / .123</td></tr>
+            </tbody>
+        </table></div>
+        <p class="meta">3D-GS numbers are from the MVP paper <a class="ref" href="#ref-5">[5]</a>.</p>
+        <h3>Speed</h3>
+        <div class="with-note">
+        <aside class="note"><b>Faster code.</b> These times are for a later, faster version of the code with the same method and parameters. On our development scenes its PSNR is within 0.01 dB of the version we scored.</aside>
+        <p>GF-NVS works in two parts. It first computes the depth of every input photo, once per scene. This takes longer with more photos. Then it draws each new view separately, in about half a second with 32 photos.</p>
+        </div>
+        <figure class="time" role="group" aria-label="Seconds. 16 photos, GF-NVS: depth 2.2, one view 0.5; 16 photos, GF-NVS-L: depth 3.2, one view 1.1; 32 photos, GF-NVS: depth 4.4, one view 0.5; 32 photos, GF-NVS-L: depth 6.6, one view 1.2; 64 photos, GF-NVS: depth 11, one view 0.7; 64 photos, GF-NVS-L: depth 17, one view 1.8; 128 photos, GF-NVS: depth 29, one view 1.1; 128 photos, GF-NVS-L: depth 42, one view 2.7.">
+            <div class="tg th"><span></span><b>Depth, once per scene</b><b>Rendering, per new view</b></div>
+            <div class="tg lg"><span></span><span></span><span><span><i class="first"></i>First image</span> <span><i class="ray"></i>Ray step</span> <span><i class="last"></i>Last step</span></span></div>
+            <div class="tg"><span class="n">16 photos</span>
+                <span>GF-NVS</span><p><i class="depth" style="width:5.2%"></i><b>2.2 s</b></p><p><i class="first" style="width:4.3%" title="First image: 0.12 s"></i><i class="ray" style="width:10.8%" title="Ray step: 0.30 s"></i><i class="last" style="width:2.7%" title="Last step: 0.07 s"></i><b>0.5 s</b></p>
+                <span>GF-NVS-L</span><p><i class="depth" style="width:7.7%"></i><b>3.2 s</b></p><p><i class="first" style="width:14.8%" title="First image: 0.41 s"></i><i class="ray" style="width:18.9%" title="Ray step: 0.52 s"></i><i class="last" style="width:4.6%" title="Last step: 0.13 s"></i><b>1.1 s</b></p>
+            </div>
+            <div class="tg"><span class="n">32 photos</span>
+                <span>GF-NVS</span><p><i class="depth" style="width:10.5%"></i><b>4.4 s</b></p><p><i class="first" style="width:4.9%" title="First image: 0.14 s"></i><i class="ray" style="width:11.0%" title="Ray step: 0.30 s"></i><i class="last" style="width:3.3%" title="Last step: 0.09 s"></i><b>0.5 s</b></p>
+                <span>GF-NVS-L</span><p><i class="depth" style="width:15.8%"></i><b>6.6 s</b></p><p><i class="first" style="width:17.7%" title="First image: 0.49 s"></i><i class="ray" style="width:21.4%" title="Ray step: 0.59 s"></i><i class="last" style="width:5.6%" title="Last step: 0.15 s"></i><b>1.2 s</b></p>
+            </div>
+            <div class="tg"><span class="n">64 photos</span>
+                <span>GF-NVS</span><p><i class="depth" style="width:25.9%"></i><b>11 s</b></p><p><i class="first" style="width:7.4%" title="First image: 0.20 s"></i><i class="ray" style="width:13.4%" title="Ray step: 0.37 s"></i><i class="last" style="width:5.5%" title="Last step: 0.15 s"></i><b>0.7 s</b></p>
+                <span>GF-NVS-L</span><p><i class="depth" style="width:41.0%"></i><b>17 s</b></p><p><i class="first" style="width:28.5%" title="First image: 0.78 s"></i><i class="ray" style="width:27.6%" title="Ray step: 0.76 s"></i><i class="last" style="width:7.8%" title="Last step: 0.21 s"></i><b>1.8 s</b></p>
+            </div>
+            <div class="tg"><span class="n">128 photos</span>
+                <span>GF-NVS</span><p><i class="depth" style="width:68.3%"></i><b>29 s</b></p><p><i class="first" style="width:14.6%" title="First image: 0.40 s"></i><i class="ray" style="width:16.9%" title="Ray step: 0.46 s"></i><i class="last" style="width:10.0%" title="Last step: 0.27 s"></i><b>1.1 s</b></p>
+                <span>GF-NVS-L</span><p><i class="depth" style="width:100.0%"></i><b>42 s</b></p><p><i class="first" style="width:51.1%" title="First image: 1.40 s"></i><i class="ray" style="width:36.0%" title="Ray step: 0.99 s"></i><i class="last" style="width:12.9%" title="Last step: 0.36 s"></i><b>2.7 s</b></p>
+            </div>
+            <figcaption>Time in seconds, lower is better. The two columns have different scales. Mean of two scenes on one RTX 4090.</figcaption>
+        </figure>
+        <p>MVP is far faster. Its paper <a class="ref" href="#ref-5">[5]</a> reports less than a second for every photo count, on a faster card (H100).</p>
+    </section>
+
+    <section id="large">
+        <h2>The larger version: GF-NVS-L</h2>
+        <p>GF-NVS, the method above, is the simple one. Before it, the agents built a larger one, GF-NVS-L. It uses the same ideas, but it draws the new view <b>twice</b> and then compares the two images.</p>
+        <figure class="draw">
+            <svg viewBox="0 0 480 394" role="img" aria-label="Two paths from the photos. The first uses two careful depth runs, mixes several versions of the view and applies the ray step. The second uses one bold depth run, one first image and the ray step. Both images go into the last step, which gives the new view."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#222"/></marker></defs><rect x="165" y="4" width="150" height="32" rx="5" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="240" y="25" text-anchor="middle" class="on">Photos and poses</text><path d="M200 36L122 62" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><path d="M280 36L358 62" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><rect x="12" y="66" width="216" height="46" rx="5" fill="#e9f2fd" stroke="#222" stroke-width="1.5"/><text x="120" y="85" text-anchor="middle" class="on">Two careful depth runs</text><text x="120" y="103" text-anchor="middle">two photos must match</text><rect x="252" y="66" width="216" height="46" rx="5" fill="#fdf0e8" stroke="#222" stroke-width="1.5"/><text x="360" y="85" text-anchor="middle" class="on">One bold depth run</text><text x="360" y="103" text-anchor="middle">one match is enough</text><path d="M120 112L120 136" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><path d="M360 112L360 136" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><rect x="12" y="140" width="216" height="46" rx="5" fill="#e9f2fd" stroke="#222" stroke-width="1.5"/><text x="120" y="159" text-anchor="middle" class="on">Mix several versions</text><text x="120" y="177" text-anchor="middle">in four rounds</text><rect x="252" y="140" width="216" height="32" rx="5" fill="#fdf0e8" stroke="#222" stroke-width="1.5"/><text x="360" y="161" text-anchor="middle" class="on">One first image</text><path d="M120 186L120 210" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><path d="M360 172L360 210" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><rect x="12" y="214" width="216" height="46" rx="5" fill="#e9f2fd" stroke="#222" stroke-width="1.5"/><text x="120" y="233" text-anchor="middle" class="on">Ray step</text><text x="120" y="251" text-anchor="middle">gives image 1</text><rect x="252" y="214" width="216" height="46" rx="5" fill="#fdf0e8" stroke="#222" stroke-width="1.5"/><text x="360" y="233" text-anchor="middle" class="on">Ray step, three rounds</text><text x="360" y="251" text-anchor="middle">gives image 2</text><path d="M120 260L200 288" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><path d="M360 260L280 288" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><rect x="100" y="292" width="280" height="46" rx="5" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="240" y="311" text-anchor="middle" class="on">Last step</text><text x="240" y="329" text-anchor="middle">uses both images</text><path d="M240 338L240 358" stroke="#222" stroke-width="1.5" marker-end="url(#ah)"/><text x="240" y="380" text-anchor="middle" class="on">New view</text></svg>
+            <figcaption>The two paths use different depth runs, so they make different mistakes.</figcaption>
+        </figure>
+        <p><b>Image 1</b> is made with care. We first draw several versions of the view. One averages the photos, another takes each pixel only from the photo that sees it best, and others are smoother copies. For each pixel we then mix these versions, and the more reliable ones count more. The ray step corrects the result.</p>
+        <p><b>Image 2</b> is made separately, from the bold depth run. It does not use image 1, so it makes different mistakes.</p>
+        <p>The <b>last step</b> compares the two. Where they agree, the color is probably right. Where they differ, it can move the pixel a little toward image 2.</p>
+        <aside class="note"><b>Even larger.</b> A version of GF-NVS-L with 20,000 small decision trees reaches 27.17 dB. The trees are fitted one after another, which is often called gradient boosting, so we leave them out here.</aside>
+        <div class="scroll"><table class="fit">
+            <thead><tr><th></th><th>GF-NVS</th><th>GF-NVS-L</th></tr></thead>
+            <tbody>
+                <tr><td>Depth runs</td><td>2</td><td>3</td></tr>
+                <tr><td>Images compared at the end</td><td>1</td><td>2</td></tr>
+                <tr><td>Fitted parameters, about</td><td>12,000</td><td>93,000</td></tr>
+                <tr><td>Depth, 32 photos</td><td>4.4 s</td><td>6.6 s</td></tr>
+                <tr><td>One new view, 32 photos</td><td>0.5 s</td><td>1.2 s</td></tr>
+                <tr><td>PSNR, 32 photos</td><td>26.99</td><td><b>27.08</b></td></tr>
+                <tr><td>LPIPS, 32 photos</td><td>.184</td><td><b>.179</b></td></tr>
+                <tr><td>Scenes better than MVP (PSNR)</td><td>125 / 140</td><td><b>128</b> / 140</td></tr>
+            </tbody>
+        </table></div>
+        <p>GF-NVS-L is better at every photo count, but only by about 0.1 dB. It is clearest in LPIPS, where GF-NVS is only level with <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> at 32 photos and GF-NVS-L is ahead. For most uses I would still pick the simple one.</p>
+    </section>
+
+    <section id="failures">
+        <h2>Where it fails</h2>
+        <p>The worst scene for GF-NVS is 1.13 dB behind <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a>. It shows a large square with wet ground. A reflection moves when the camera moves, so the photos do not agree on one color or one depth, and GF-NVS averages it away.</p>
+        <figure class="wide">
+            <div class="trio"><b>GF-NVS</b><b>MVP</b><b>Real photo</b><img src="img/fail_ours.webp" alt="Wet ground, GF-NVS render" width="640" height="360"><img src="img/fail_mvp.webp" alt="Wet ground, MVP render" width="640" height="360"><img src="img/fail_photo.webp" alt="Wet ground, real photo" width="640" height="360"></div>
+            <figcaption>The worst of the 140 scenes, enlarged where we lose the most to MVP.</figcaption>
+        </figure>
+        <p>The other weak spot is anything that few photos see, such as objects close to the camera. There is no way to check the depth, and the result is a smear.</p>
+    </section>
+
+    <section id="process">
+        <h2>Working with coding agents</h2>
+        <div class="with-note">
+        <aside class="note"><b>GPU time.</b> The numbers for MVP are from its paper and cover one training run, not its development. The three days for GF-NVS are the whole development, from the first idea to the final method.</aside>
+        <p>Claude Code wrote all the code, on a $20-per-month plan. My part was the goal, the rules, and the direction. The whole development took about three days on at most four RTX 4090s, and fitting the final parameters takes 17 minutes. For comparison, training MVP <a class="ref" href="#ref-5">[5]</a> takes about nine days on 32 H100s.</p>
+        </div>
+    </section>
+
+    <section id="next">
+        <h2>My thoughts</h2>
+        <p>One of the topics I work on is efficient multi-view reconstruction and its rendering, which means turning many photos into a 3D scene quickly and drawing new views from it. So far, I have done this by designing and training neural networks. That is why I find it very interesting that a method written by agents, with no gradient descent, can compete with them. Three directions seem important to me.</p>
+        <ul>
+            <li><b>New physical primitives.</b> GF-NVS is built from known parts, such as depth maps and blended photos. I would like to see agents invent a new way to represent a scene, as 3D Gaussians once were, but one that follows physics. It should also handle what is still difficult today, such as glass, reflections, refraction, and changing light. That probably means simulating how light behaves, not only finding where surfaces are. With such a primitive, a captured scene could also be used for simulation, where objects move and the light changes, and not only for viewing. Code itself may be such a primitive. In <a href="https://x.com/ediz_mercan/status/2137246287665782863">this demo</a>, a coding agent wrote a person entirely as code. Agents are very useful for this kind of search, because they work in a loop. They propose an idea, verify it, fix what fails, and try again. The hard part may be the verify step. For new views, a held-out photo gives a clear score. For physics, we first need a good way to measure it.</li>
+            <li><b>Code and networks together.</b> The two are good at different things. Code is explicit, so it can be read, checked, and simulated. A network has learned from many scenes, so it knows what the world usually looks like and can imagine unseen parts (e.g., generative NVS). It is natural to compare them, as in <a href="https://x.com/BenMildenhall/status/2136197002346263020">this test</a> of a coding agent against a video diffusion model. But I am more interested in combining them. For example, code could build the scene and a network could fill in what is missing, much as DLSS does in games.</li>
+            <li><b>Better and faster methods.</b> I am fairly confident that more agents and more time would find methods with higher quality, and would also make them faster (e.g., better CUDA kernels and optimized operations). I will keep working on this and update this post with new results.</li>
+        </ul>
+        <p>This does not mean that neural networks are not needed. Here the cameras are given and the new views lie close to the photos, so the task is mostly interpolation. In that setting, I think classical statistics can also do well. GF-NVS also learns from data in its own way, because linear regression decides how much to trust each color. But I expect a trade-off, and a learned model is still much faster. Coding agents can now write, test, and improve a method on their own, and this project is a small attempt to do that in novel view synthesis.</p>
+        <p>This is my very first blog post, so I would be happy to hear any feedback, questions, or corrections. You can reach me at <a href="mailto:ggggjin99@gmail.com">ggggjin99@gmail.com</a>. Thank you for reading!</p>
+    </section>
+
+    <section id="references">
+        <h2>References</h2>
+        <ol class="refs">
+            <li id="ref-1">Ben Mildenhall et al. <a href="https://arxiv.org/abs/2003.08934">NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis</a>. ECCV 2020.</li>
+            <li id="ref-2">Bernhard Kerbl et al. <a href="https://arxiv.org/abs/2308.04079">3D Gaussian Splatting for Real-Time Radiance Field Rendering</a>. SIGGRAPH 2023.</li>
+            <li id="ref-3">Kai Zhang et al. <a href="https://arxiv.org/abs/2404.19702">GS-LRM: Large Reconstruction Model for 3D Gaussian Splatting</a>. ECCV 2024.</li>
+            <li id="ref-4">Haian Jin et al. <a href="https://arxiv.org/abs/2410.17242">LVSM: A Large View Synthesis Model with Minimal 3D Inductive Bias</a>. ICLR 2025.</li>
+            <li id="ref-5">Gyeongjin Kang, Seungkwon Yang, et al. <a href="https://arxiv.org/abs/2512.07806">Multi-view Pyramid Transformer: Look Coarser to See Broader</a>. CVPR 2026.</li>
+            <li id="ref-6">Seungtae Nam, Jungwoo Kim, et al. <a href="https://arxiv.org/abs/2612.09874">3D Consistency Tokens: Explicit Geometric Anchors for Feedforward 3D Gaussian Splatting</a>. NeurIPS 2026.</li>
+            <li id="ref-7">Lu Ling et al. <a href="https://arxiv.org/abs/2312.16256">DL3DV-10K: A Large-Scale Scene Dataset for Deep Learning-based 3D Vision</a>. CVPR 2024.</li>
+            <li id="ref-8">Jonathan T. Barron et al. <a href="https://arxiv.org/abs/2111.12077">Mip-NeRF 360: Unbounded Anti-Aliased Neural Radiance Fields</a>. CVPR 2022.</li>
+            <li id="ref-9">Arno Knapitsch et al. <a href="https://www.tanksandtemples.org/">Tanks and Temples: Benchmarking Large-Scale Scene Reconstruction</a>. SIGGRAPH 2017.</li>
+            <li id="ref-10">Jiayi Weng. <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a>. Blog post, December 2026.</li>
+            <li id="ref-11">Rikiya Takehi, Jayden Teoh, et al. <a href="https://rikiyat.github.io/blog/weight-space-programming/">Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights</a>. Blog post, November 2026.</li>
+            <li id="ref-12">Johannes L. Schönberger, Jan-Michael Frahm. <a href="https://demuc.de/papers/schoenberger2016sfm.pdf">Structure-from-Motion Revisited</a>. CVPR 2016.</li>
+        </ol>
+    </section>
+
+    <section id="cite">
+        <h3>Cite this post</h3>
+<pre><code>@misc{kang2026gfnvs,
+  author       = {Kang, Gyeongjin},
+  title        = {{Gradient-Free Novel View Synthesis}},
+  year         = {2026},
+  month        = dec,
+  howpublished = {Blog post},
+  url          = {https://gynjn.github.io/info/blog/gfnvs/}
+}</code></pre>
+    </section>
+    <p class="end"><a href="../">All posts</a></p>
+</article>
+</main>
+<script>
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('.vids video').forEach(v => { v.autoplay = false; v.pause(); });
+{   // the error maps, by scene rank
+    const V = [1, 35, 70, 105, 140], $ = id => document.getElementById(id), tabs = [...document.querySelectorAll('#hero .pick button')];
+    const hero = k => { const r = V[k]; tabs.forEach((t, i) => t.setAttribute('aria-pressed', i === k)); $('h-photo').src = 'img/r' + r + '_photo.webp'; for (const n of ['who', 'ours', 'mvp']) $('h-' + n).src = 'img/e' + r + '_' + n + '.webp'; };
+    tabs.forEach((t, i) => t.onclick = () => hero(i)); hero(2);
+}
+</script>
+<script src="../toc.js?v=2"></script>
+<script src="diagrams.js?v=3"></script>
+<script src="results.js?v=2"></script>
+<script src="other.js?v=3"></script>
+<script>
+{
+    const $ = id => document.getElementById(id);
+
+    // ---- charts
+    const COUNTS = [16, 32, 64, 128], COLOR = { 'GF-NVS': 'var(--c1)', 'GF-NVS-L': 'var(--c4)', MVP: 'var(--c2)', 'Consistency Tokens': 'var(--c3)' };
+    const METRICS = [
+        { name: 'PSNR', unit: ' dB', d: 2, lo: 22, hi: 32, step: 2, up: true, 'GF-NVS': [24.24, 26.99, 29.42, 31.38], 'GF-NVS-L': [24.34, 27.08, 29.51, 31.52], MVP: [23.77, 25.97, 27.74, 29.03], 'Consistency Tokens': [24.36, 26.58, 28.38, 29.71] },
+        { name: 'SSIM', unit: '', d: 3, lo: .75, hi: .95, step: .05, up: true, 'GF-NVS': [.823, .877, .912, .934], 'GF-NVS-L': [.825, .879, .914, .935], MVP: [.798, .847, .881, .903], 'Consistency Tokens': [.814, .860, .892, .912] },
+        { name: 'LPIPS', unit: '', d: 3, lo: .1, hi: .26, step: .04, up: false, 'GF-NVS': [.248, .184, .144, .121], 'GF-NVS-L': [.242, .179, .139, .116], MVP: [.239, .184, .154, .134], 'Consistency Tokens': [.230, .179, .147, .127] }];
+    let large = false, m = 0, at = 1, photos = 32, pos = null;      // score, photo count under the pointer, photo count of the scene chart, bar under the pointer
+    const c1 = $('c1'), c2 = $('c2'), el = (p, n, a, t) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; p.append(e); return e; };
+    const num = (x, d) => x.toFixed(d), signed = (x, d) => (x < 0 ? '\u2212' : '+') + Math.abs(x).toFixed(d);
+    function read(box, head, items) {      // one line of values above a chart; it replaces a floating tooltip, so it also works by touch
+        box.textContent = ''; const h = document.createElement('span'); h.textContent = head; box.append(h);
+        for (const [name, value, color] of items) { const s = document.createElement('span'), b = document.createElement('b'); if (color) { const i = document.createElement('i'); i.style.background = color; s.append(i); } s.append(name + ' '); b.textContent = value; s.append(b); box.append(s); }
+    }
+    const L = 44, R = 16;
+    const SERIES = ['MVP', 'Consistency Tokens', 'GF-NVS', 'GF-NVS-L'];
+    function groups() {      // one group of bars per photo count; the axis is cut at M.lo and the caption says so
+        const M = METRICS[m], W = c1.clientWidth, H = 340, y = v => 24 + (M.hi - v) / (M.hi - M.lo) * (H - 58), slot = (W - L - R) / 4, w = Math.min(56, (slot - 14) / 4), x = i => L + (i + .5) * slot;
+        $('t1').textContent = M.name + ' by number of input photos (' + (M.up ? 'higher' : 'lower') + ' is better)'; $('cut').textContent = 'In the first chart the axis starts at ' + num(M.lo, m ? 2 : 0) + M.unit + ', not at zero. ';
+        c1.setAttribute('viewBox', '0 0 ' + W + ' ' + H); c1.textContent = '';
+        el(c1, 'rect', { x: L + at * slot + 2, width: slot - 4, y: 4, height: H - 8, rx: 4, class: 'band' });
+        for (let k = 0; k <= Math.round((M.hi - M.lo) / M.step); k++) { const v = M.lo + k * M.step; el(c1, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: k ? 'grid' : 'zero' }); el(c1, 'text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, m ? v.toFixed(2) : v); }
+        COUNTS.forEach((c, i) => {
+            el(c1, 'text', { x: x(i), y: H - 12, 'text-anchor': 'middle', class: i === at ? 'on' : '' }, c);
+            SERIES.forEach((n, k) => {
+                const v = M[n][i], a = x(i) + (k - 2) * w + 1, b = a + w - 2, t = y(v), q = Math.min(4, w / 3);
+                el(c1, 'path', { d: `M${a},${y(M.lo)}V${t + q}Q${a},${t} ${a + q},${t}H${b - q}Q${b},${t} ${b},${t + q}V${y(M.lo)}Z`, fill: COLOR[n] });
+                if (w >= 36) el(c1, 'text', { x: (a + b) / 2, y: t - 6, 'text-anchor': 'middle', class: k > 1 ? 'on' : '' }, num(v, M.d).replace(/^0/, ''));
+            });
+        });
+        read($('r1'), COUNTS[at] + ' photos', ['GF-NVS', 'GF-NVS-L', 'MVP', 'Consistency Tokens'].map(n => [n, num(M[n][at], M.d) + M.unit, COLOR[n]]));
+    }
+    let bars = [];
+    function perScene() {
+        const M = METRICS[m], W = c2.clientWidth, H = 260;
+        const mine = large ? 'GF-NVS-L' : 'GF-NVS'; bars = PER_SCENE[photos].map((s, i) => ({ i, a: large ? PER_SCENE_L[photos][i][m] : s[m], b: s[m + 3], g: ((large ? PER_SCENE_L[photos][i][m] : s[m]) - s[m + 3]) * (M.up ? 1 : -1) })).sort((p, q) => q.g - p.g);
+        const hi = Math.max(...bars.map(b => b.g)), lo = Math.min(...bars.map(b => b.g)), step = [[1], [.02], [.02]][m][0], top = Math.ceil(hi / step) * step, low = Math.floor(lo / step) * step;
+        const y = v => 14 + (top - v) / (top - low) * (H - 28), w = (W - L - R) / 140, wins = bars.filter(b => b.g > 0).length;
+        $('t2').textContent = mine + ' beats MVP in ' + wins + ' of 140 scenes (' + M.name + ', ' + photos + ' photos)';
+        c2.setAttribute('viewBox', '0 0 ' + W + ' ' + H); c2.textContent = '';
+        for (let k = Math.round(low / step); k <= Math.round(top / step); k++) { const v = k * step; el(c2, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: k ? 'grid' : 'zero' }); el(c2, 'text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, k ? signed(v, m ? 2 : 0) : '0'); }
+        bars.forEach((b, p) => {
+            if (p === pos) el(c2, 'rect', { x: L + p * w - 1, width: w + 2, y: 8, height: H - 16, class: 'band' });
+            el(c2, 'rect', { x: L + p * w, width: Math.max(w - (w > 4 ? 1.5 : .6), 1), y: y(Math.max(b.g, 0)), height: Math.max(Math.abs(y(b.g) - y(0)), 1), fill: b.g > 0 ? COLOR[mine] : COLOR.MVP });
+        });
+        if (pos === null) read($('r2'), 'Bar = difference in ' + M.name + M.unit.replace(' dB', ' (dB)') + ' for one scene', [[mine + ' better', '', COLOR[mine]], ['MVP better', '', COLOR.MVP]]);
+        else { const b = bars[pos]; read($('r2'), 'Scene ' + (pos + 1) + ' of 140', [[mine, num(b.a, M.d), COLOR[mine]], ['MVP', num(b.b, M.d), COLOR.MVP], ['Gain', signed(b.g, M.d) + M.unit]]); }
+    }
+    const press = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)), show = () => { groups(); perScene(); };
+    [...$('metric').children].forEach((b, i) => b.onclick = () => { m = i; pos = null; press($('metric'), i); show(); });
+    [...$('count').children].forEach((b, i) => b.onclick = () => { photos = COUNTS[i]; pos = null; press($('count'), i); perScene(); });
+    [...$('version').children].forEach((b, i) => b.onclick = () => { large = !!i; pos = null; press($('version'), i); perScene(); });
+    const clamp = (v, n) => Math.min(n, Math.max(0, v)), px = (c, e) => e.clientX - c.getBoundingClientRect().left;
+    const pick1 = e => { const n = clamp(Math.floor((px(c1, e) - L) / ((c1.clientWidth - L - R) / 4)), 3); if (n !== at) { at = n; groups(); } };
+    const pick2 = e => {
+        const w = (c2.clientWidth - L - R) / 140, n = clamp(Math.floor((px(c2, e) - L) / w), 139);
+        if (n !== pos) { pos = n; perScene(); }
+    };
+    for (const t of ['pointermove', 'pointerdown']) { c1.addEventListener(t, pick1); c2.addEventListener(t, pick2); }
+    c2.addEventListener('pointerleave', () => { pos = null; perScene(); });
+    c1.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); at = clamp(at + d, 3); groups(); } });
+    c2.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); pos = pos === null ? 0 : clamp(pos + d, 139); perScene(); } });
+    const ro = new ResizeObserver(show); ro.observe($('charts'));
+    show();
+}
+</script>
+<script>
+/* videos further down load and play only while they are on screen */
+(function () { var v = document.querySelectorAll('video.lazy'); if (!('IntersectionObserver' in window)) return;
+  var o = new IntersectionObserver(function (e) { e.forEach(function (x) { if (x.isIntersecting) { var p = x.target.play(); if (p) p.catch(function () {}); } else x.target.pause(); }); }, { threshold: .25 });
+  v.forEach(function (x) { o.observe(x); }); })();
+</script>
+</body>
+</html>
