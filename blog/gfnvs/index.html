@@ -60,7 +60,7 @@
             <li><b>A method without gradient descent can compete with trained networks.</b> With 32 input photos (with poses, 544×960), GF-NVS shows quality comparable to or better than recent feed-forward models such as <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a>.</li>
             <li><b>It makes good use of extra photos.</b> The more photos it gets, the larger its lead. With only 16, the trained networks are sometimes better.</li>
             <li><b>It carries over to other datasets.</b> With the same parameters, it is also ahead of MVP on <a href="https://jonbarron.info/mipnerf360/">Mip-NeRF 360</a> <a class="ref" href="#ref-8">[8]</a> and <a href="https://www.tanksandtemples.org/">Tanks and Temples</a> <a class="ref" href="#ref-9">[9]</a>.</li>
-            <li><div class="with-note"><aside class="note"><b>Time</b> with 32 input photos, on one RTX 4090. The MVP time is from its paper, on an H100.</aside><div><b>It is much slower.</b> Depth takes about 4 seconds per scene, and each new view about half a second. MVP needs less than a second for the whole scene.</div></div></li>
+            <li><div class="with-note"><aside class="note"><b>Time</b> with 32 input photos, on one RTX 4090. The MVP time is from its paper, on an H100.</aside><div><b>It is slower.</b> Depth takes about 4 seconds per scene, and each new view about half a second. MVP needs less than a second for the whole scene.</div></div></li>
             <li><b>Some cases are still hard.</b> Shiny surfaces, and places that few photos see, often come out smeared.</li>
         </ol>
     </section>
