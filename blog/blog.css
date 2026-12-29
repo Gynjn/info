@@ -26,7 +26,10 @@ li { margin-bottom: 6px; }
 .posts li { padding: 24px 0; margin: 0; border-top: 1px solid var(--line); }
 .posts h2 { font-size: 21px; margin: 2px 0 4px; }
 .posts h2 a { color: var(--text); }
-.posts p { margin: 6px 0 0; font-size: 15px; line-height: 1.55; }
+.posts .meta { font-size: 11.5px; }
+.posts p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; }
+.posts .pic { display: grid; grid-template-columns: 160px 1fr; gap: 20px; align-items: center; } .posts .shot img { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) { .posts .pic { grid-template-columns: 1fr; gap: 14px; } .posts .shot { max-width: 200px; } }
 
 /* contents */
 .toc { margin: 36px 0 0; padding: 16px 20px; background: var(--soft); border-radius: 6px; font-size: 15px; }
