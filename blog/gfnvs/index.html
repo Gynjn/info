@@ -325,7 +325,7 @@
         <h2>Working with coding agents</h2>
         <div class="with-note">
         <aside class="note"><b>GPU time.</b> The numbers for MVP are from its paper and cover one training run, not its development. The three days for GF-NVS are the whole development, from the first idea to the final method.</aside>
-        <p>Claude Code wrote all the code, on a $20-per-month plan. My part was the goal, the rules, and the direction. The whole development took about three days on at most four RTX 4090s, and fitting the final parameters takes 17 minutes. For comparison, training MVP <a class="ref" href="#ref-5">[5]</a> takes about nine days on 32 H100s.</p>
+        <p>Claude Code wrote all the code. My part was the goal, the rules, and the direction. The whole development took about three days on at most four RTX 4090s, and fitting the final parameters takes 17 minutes. For comparison, training MVP <a class="ref" href="#ref-5">[5]</a> takes about nine days on 32 H100s.</p>
         </div>
     </section>
 
@@ -338,7 +338,6 @@
             <li><b>Better and faster methods.</b> I am fairly confident that more agents and more time would find methods with higher quality, and would also make them faster (e.g., better CUDA kernels and optimized operations). I will keep working on this and update this post with new results.</li>
         </ul>
         <p>This does not mean that neural networks are not needed. Here the cameras are given and the new views lie close to the photos, so the task is mostly interpolation. In that setting, I think classical statistics can also do well. GF-NVS also learns from data in its own way, because linear regression decides how much to trust each color. But I expect a trade-off, and a learned model is still much faster. Coding agents can now write, test, and improve a method on their own, and this project is a small attempt to do that in novel view synthesis.</p>
-        <p>This is my very first blog post, so I would be happy to hear any feedback, questions, or corrections. You can reach me at <a href="mailto:ggggjin99@gmail.com">ggggjin99@gmail.com</a>. Thank you for reading!</p>
     </section>
 
     <section id="references">
@@ -359,17 +358,6 @@
         </ol>
     </section>
 
-    <section id="cite">
-        <h3>Cite this post</h3>
-<pre><code>@misc{kang2026gfnvs,
-  author       = {Kang, Gyeongjin},
-  title        = {{Gradient-Free Novel View Synthesis}},
-  year         = {2026},
-  month        = dec,
-  howpublished = {Blog post},
-  url          = {https://gynjn.github.io/info/blog/gfnvs/}
-}</code></pre>
-    </section>
     <p class="end"><a href="../">All posts</a></p>
 </article>
 </main>
