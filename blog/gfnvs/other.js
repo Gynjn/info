@@ -14,7 +14,7 @@ const OTHER = [{"name":"Mip-NeRF 360","tokens":{"32":[22.67,0.607,0.341],"64":[2
     function chart(svg, labels, rows, names, mark) {      // rows[label][bar]; the axis starts below the smallest bar; returns its start
         const W = svg.clientWidth, all = rows.flat().filter(v => v !== null), step = METRICS[m][3], min = Math.min(...all), max = Math.max(...all), lo = Math.max(0, Math.floor((min - .15 * (max - min)) / step + 1e-9) * step), hi = Math.ceil(max / step - 1e-9) * step;
         const slot = (W - L - R) / labels.length, tilt = slot < 62 && labels.length > 4, H = tilt ? 330 : 300, foot = tilt ? 74 : 34, y = v => 24 + (hi - v) / (hi - lo) * (H - 24 - foot), w = Math.min(56, (slot - (slot < 60 ? 6 : 14)) / names.length);
-        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.textContent = '';
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + (labels === COUNTS ? 24 : 0))); svg.textContent = ''; if (labels === COUNTS) el(svg, 'text', { x: (L + W - R) / 2, y: H + 16, 'text-anchor': 'middle' }, 'Number of input photos');
         if (mark !== null) el(svg, 'rect', { x: L + mark * slot + 1, width: slot - 2, y: 4, height: H - 8, rx: 4, class: 'band' });
         for (let k = 0; k <= Math.round((hi - lo) / step); k++) { const v = lo + k * step; el(svg, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: k ? 'grid' : 'zero' }); el(svg, 'text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, m ? v.toFixed(1) : Math.round(v)); }
         labels.forEach((t, i) => {

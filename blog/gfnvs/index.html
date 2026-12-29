@@ -372,7 +372,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelect
 <script src="../toc.js?v=2"></script>
 <script src="diagrams.js?v=3"></script>
 <script src="results.js?v=2"></script>
-<script src="other.js?v=3"></script>
+<script src="other.js?v=4"></script>
 <script>
 {
     const $ = id => document.getElementById(id);
@@ -395,7 +395,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelect
     function groups() {      // one group of bars per photo count; the axis is cut at M.lo and the caption says so
         const M = METRICS[m], W = c1.clientWidth, H = 340, y = v => 24 + (M.hi - v) / (M.hi - M.lo) * (H - 58), slot = (W - L - R) / 4, w = Math.min(56, (slot - 14) / 4), x = i => L + (i + .5) * slot;
         $('t1').textContent = M.name + ' by number of input photos (' + (M.up ? 'higher' : 'lower') + ' is better)'; $('cut').textContent = 'In the first chart the axis starts at ' + num(M.lo, m ? 2 : 0) + M.unit + ', not at zero. ';
-        c1.setAttribute('viewBox', '0 0 ' + W + ' ' + H); c1.textContent = '';
+        c1.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + 24)); c1.textContent = ''; el(c1, 'text', { x: (L + W - R) / 2, y: H + 16, 'text-anchor': 'middle' }, 'Number of input photos');
         el(c1, 'rect', { x: L + at * slot + 2, width: slot - 4, y: 4, height: H - 8, rx: 4, class: 'band' });
         for (let k = 0; k <= Math.round((M.hi - M.lo) / M.step); k++) { const v = M.lo + k * M.step; el(c1, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: k ? 'grid' : 'zero' }); el(c1, 'text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, m ? v.toFixed(2) : v); }
         COUNTS.forEach((c, i) => {
