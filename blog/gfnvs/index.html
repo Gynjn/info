@@ -27,9 +27,9 @@
     <p>These methods look quite different, but they all depend on gradient descent, either for each scene or once during training.</p>
     <div class="with-note">
     <aside class="note"><b>The agents</b> are Claude Code with Claude Opus 5.6 at medium effort.</aside>
-    <p>Lately I have seen coding agents build 3D scenes and visual effects in Blender, or even write their own engine for it. The results look surprisingly real, and they made me want to try coding agents in my own research, which is on novel view synthesis. So I asked agents to write a method of their own, with no gradient descent and no pretrained network, and compared it with existing methods (<a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D-GS</a> <a class="ref" href="#ref-2">[2]</a>, <a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a>). The last two are networks from our own research.</p>
+    <p>Lately I have seen coding agents build 3D scenes and visual effects in Blender, or even write their own engine for it. The results look surprisingly real, and they made me want to try coding agents in my own research, which is on novel view synthesis. So I asked agents to write a method of their own, with no gradient descent and no pretrained network, and compared it with existing methods (<a href="https://gynjn.github.io/MVP/">MVP</a> <a class="ref" href="#ref-5">[5]</a> and <a href="https://stnamjef.github.io/3DConsistencyTokens/">3D Consistency Tokens</a> <a class="ref" href="#ref-6">[6]</a>). Both are networks from our own research.</p>
     </div>
-    <p>We call the result GF-NVS, short for gradient-free novel view synthesis. It is a fairly classical pipeline: it estimates the depth of each photo, projects the photos into the new view, and blends them with a formula whose parameters are found by solving linear equations. We compared it with the methods above on the <a href="https://dl3dv-10k.github.io/DL3DV-10K/">DL3DV</a> <a class="ref" href="#ref-7">[7]</a> benchmark. The main findings are listed below, and the rest of this post explains how the method works, where it does well and where it fails.</p>
+    <p>We call the result GF-NVS, short for gradient-free novel view synthesis. It is a fairly classical pipeline: it estimates the depth of each photo, projects the photos into the new view, and blends them with a formula whose parameters are found by solving linear equations. We compared it with MVP and 3D Consistency Tokens on the <a href="https://dl3dv-10k.github.io/DL3DV-10K/">DL3DV</a> <a class="ref" href="#ref-7">[7]</a> benchmark. The main findings are listed below, and the rest of this post explains how the method works, where it does well and where it fails.</p>
 
     <figure class="wide">
         <div class="vids two">
@@ -243,17 +243,6 @@
             </div>
             <figcaption>GF-NVS renders from 32 photos per scene, made like the videos at the top.</figcaption>
         </figure>
-        <h3>And 3D-GS?</h3>
-        <p><a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">3D-GS</a> <a class="ref" href="#ref-2">[2]</a> is a different kind of method. It is not trained on other scenes, but optimized for each scene with gradient descent, so we compare it separately. On DL3DV, GF-NVS is better in all three scores at every photo count.</p>
-        <div class="scroll"><table class="fit">
-            <thead><tr><th>GF-NVS / 3D-GS</th><th>16</th><th>32</th><th>64</th><th>128</th></tr></thead>
-            <tbody>
-                <tr><td>PSNR, higher is better</td><td><b>24.43</b> / 21.48</td><td><b>27.23</b> / 24.43</td><td><b>29.71</b> / 27.34</td><td><b>31.73</b> / 29.43</td></tr>
-                <tr><td>SSIM, higher is better</td><td><b>.827</b> / .753</td><td><b>.881</b> / .827</td><td><b>.916</b> / .883</td><td><b>.938</b> / .914</td></tr>
-                <tr><td>LPIPS, lower is better</td><td><b>.246</b> / .252</td><td><b>.179</b> / .191</td><td><b>.139</b> / .146</td><td><b>.115</b> / .123</td></tr>
-            </tbody>
-        </table></div>
-        <p class="meta">3D-GS numbers are from the MVP paper <a class="ref" href="#ref-5">[5]</a>.</p>
         <h3>Speed</h3>
         <p>GF-NVS works in two parts. It first computes the depth of every input photo, once per scene. This takes longer with more photos. Then it draws each new view separately, in less than half a second with 32 photos.</p>
         <figure class="time" role="group" aria-label="Seconds. 16 photos, GF-NVS: depth 2.6, one view 0.4; 16 photos, GF-NVS-Fast: depth 2.6, one view 0.3; 32 photos, GF-NVS: depth 5.9, one view 0.4; 32 photos, GF-NVS-Fast: depth 5.9, one view 0.3; 64 photos, GF-NVS: depth 14, one view 0.6; 64 photos, GF-NVS-Fast: depth 14, one view 0.5; 128 photos, GF-NVS: depth 34, one view 0.9; 128 photos, GF-NVS-Fast: depth 34, one view 0.8.">
